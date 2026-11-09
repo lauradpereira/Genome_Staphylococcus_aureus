@@ -1,0 +1,21 @@
+# Dados de sequenciação
+data/raw_data/
+data/cleaned_data/
+data/reference/
+
+# Resultados intermédios
+analysis/
+results/
+
+# Resultados finais gerados automaticamente
+deliverables/
+resultados.tsv
+
+# Container Apptainer
+*.sif
+
+# Ficheiros temporários
+*.tmp
+*.log
+__pycache__/
+.ipynb_checkpoints/
