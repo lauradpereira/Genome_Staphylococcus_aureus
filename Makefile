@@ -2,9 +2,9 @@ THREADS = 2
 MIN_QUAL = 20
 MIN_LENGTH = 100
 
-.PHONY: all bootstrap
+.PHONY: all bootstrap download_data
 
-all: bootstrap
+all: bootstrap download_data
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -14,3 +14,30 @@ bootstrap:
 	mkdir -p analysis/evaluation
 	mkdir -p analysis/annotation
 	mkdir -p results scripts deliverables
+
+# Download dos dados
+download_data: \
+	data/raw_data/SRR13745244_1.fastq.gz \
+	data/raw_data/SRR13745244_2.fastq.gz \
+	data/raw_data/SRR13745250_1.fastq.gz
+
+# Illumina - read 1
+data/raw_data/SRR13745244_1.fastq.gz:
+	mkdir -p $(dir $@)
+	curl -fL --retry 5 -C - -o $@.tmp https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/044/SRR13745244/SRR13745244_1.fastq.gz
+	echo "2c8b27b96569e4fa8fb9f5b2b72e9a81  $@.tmp" | md5sum -c -
+	mv $@.tmp $@
+
+# Illumina - read 2
+data/raw_data/SRR13745244_2.fastq.gz:
+	mkdir -p $(dir $@)
+	curl -fL --retry 5 -C - -o $@.tmp https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/044/SRR13745244/SRR13745244_2.fastq.gz
+	echo "abefeee763c99f696302b6aae32e2de0  $@.tmp" | md5sum -c -
+	mv $@.tmp $@
+
+# Nanopore
+data/raw_data/SRR13745250_1.fastq.gz:
+	mkdir -p $(dir $@)
+	curl -fL --retry 5 -C - -o $@.tmp https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/050/SRR13745250/SRR13745250_1.fastq.gz
+	echo "1696954a62e8311fc88a07e8236e3fe8  $@.tmp" | md5sum -c -
+	mv $@.tmp $@
