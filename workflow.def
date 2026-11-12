@@ -1,0 +1,25 @@
+Bootstrap: docker
+From: ubuntu:24.04
+
+%labels
+    Author Genome_Staphylococcus_aureus
+    Description Pipeline de montagem e anotacao de Staphylococcus aureus
+
+%post
+    apt-get update
+    DEBIAN_FRONTEND=noninteractive apt-get install -y \
+        bash \
+        make \
+        wget \
+        curl \
+        python3 \
+        ca-certificates
+
+    apt-get clean
+
+%environment
+    export LC_ALL=C.UTF-8
+    export LANG=C.UTF-8
+
+%runscript
+    exec /bin/bash ./go.sh
