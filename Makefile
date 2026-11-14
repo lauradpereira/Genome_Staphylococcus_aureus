@@ -2,9 +2,9 @@ THREADS = 2
 MIN_QUAL = 20
 MIN_LENGTH = 100
 
-.PHONY: all bootstrap download_data
+.PHONY: all bootstrap download_data download_reference qc
 
-all: bootstrap download_data
+all: bootstrap download_data download_reference qc
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -41,3 +41,27 @@ data/raw_data/SRR13745250_1.fastq.gz:
 	curl -fL --retry 5 -C - -o $@.tmp https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/050/SRR13745250/SRR13745250_1.fastq.gz
 	echo "1696954a62e8311fc88a07e8236e3fe8  $@.tmp" | md5sum -c -
 	mv $@.tmp $@
+
+# Download do genoma de referencia
+
+download_reference: data/reference/GCA_018093205.1.fna
+
+data/reference/GCA_018093205.1.fna:
+	mkdir -p $(dir $@)
+	wget -O $@.tmp "https://www.ebi.ac.uk/ena/browser/api/fasta/GCA_018093205.1?download=true" && mv $@.tmp $@
+
+# Controlo de qualidade (QC)
+
+qc: analysis/qc_reports/qc.html
+
+# FastQC
+analysis/qc_reports/%_fastqc.html: data/raw_data/%.fastq.gz
+	mkdir -p $(dir $@)
+	fastqc -t $(THREADS) --outdir $(dir $@) $<
+
+# MultiQC
+analysis/qc_reports/qc.html: \
+	analysis/qc_reports/SRR13745244_1_fastqc.html \
+	analysis/qc_reports/SRR13745244_2_fastqc.html \
+	analysis/qc_reports/SRR13745250_1_fastqc.html
+	multiqc --force -o $(dir $@) -n qc.html $(dir $@)
