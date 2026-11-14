@@ -2,9 +2,9 @@ THREADS = 2
 MIN_QUAL = 20
 MIN_LENGTH = 100
 
-.PHONY: all bootstrap download_data
+.PHONY: all bootstrap download_data download_reference
 
-all: bootstrap download_data
+all: bootstrap download_data download_reference
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -41,3 +41,11 @@ data/raw_data/SRR13745250_1.fastq.gz:
 	curl -fL --retry 5 -C - -o $@.tmp https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/050/SRR13745250/SRR13745250_1.fastq.gz
 	echo "1696954a62e8311fc88a07e8236e3fe8  $@.tmp" | md5sum -c -
 	mv $@.tmp $@
+
+# Download do genoma de referencia
+
+download_reference: data/reference/GCA_018093205.1.fna
+
+data/reference/GCA_018093205.1.fna:
+	mkdir -p $(dir $@)
+	wget -O $@.tmp "https://www.ebi.ac.uk/ena/browser/api/fasta/GCA_018093205.1?download=true" && mv $@.tmp $@
