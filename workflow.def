@@ -1,3 +1,4 @@
+
 Bootstrap: docker
 From: ubuntu:24.04
 
@@ -6,20 +7,112 @@ From: ubuntu:24.04
     Description Pipeline de montagem e anotacao de Staphylococcus aureus
 
 %post
-    apt-get update
-    DEBIAN_FRONTEND=noninteractive apt-get install -y \
-        bash \
-        make \
-        wget \
-        curl \
-        python3 \
-        ca-certificates
+    set -eu
 
+    # 1. Instalar ferramentas basicas
+    apt-get update
+
+	
+DEBIAN_FRONTEND=noninteractive apt-get install -y \
+    --no-install-recommends \
+    bash \
+    make \
+    wget \
+    curl \
+    python3 \
+    ca-certificates \
+    bzip2 \
+    tar \
+    prokka=1.14.6+dfsg-6 \
+    spades=3.15.5+dfsg-7 \
+    barrnap=0.9+dfsg-4
+
+
+    # Preparar bases de dados do Prokka
+    export PROKKA_DBDIR=/opt/prokka/db
+    mkdir -p "$PROKKA_DBDIR"
+
+    # Descarregar bases de dados da versao 1.14.6
+    curl -fL --retry 5 \
+        -o /tmp/prokka-v1.14.6.tar.gz \
+        https://github.com/tseemann/prokka/archive/refs/tags/v1.14.6.tar.gz
+
+    # Extrair os ficheiros
+    tar -xzf /tmp/prokka-v1.14.6.tar.gz -C /tmp
+
+    # Copiar bases de dados
+    cp -a /tmp/prokka-1.14.6/db/. "$PROKKA_DBDIR/"
+
+    # Preparar os indices
+    PATH=/usr/bin:/bin /usr/bin/prokka --setupdb
+
+    # Verificar bases de dados essenciais
+    test -s "$PROKKA_DBDIR/kingdom/Bacteria/sprot.pin"
+    test -s "$PROKKA_DBDIR/hmm/HAMAP.hmm.h3i"
+
+    # Limpar ficheiros temporarios
+    rm -rf /tmp/prokka-1.14.6 \
+        /tmp/prokka-v1.14.6.tar.gz
+
+
+    # 2. Instalar Micromamba (versao fixa)
+    curl -fL --retry 5 \
+        -o /usr/local/bin/micromamba \
+        https://github.com/mamba-org/micromamba-releases/releases/download/2.9.0-0/micromamba-linux-64
+
+    echo "366cd9cd8be14df1ab8ed50352a82111082a36686b2d389fdb79a92c3fafb3e3  /usr/local/bin/micromamba" | sha256sum -c -
+
+    chmod +x /usr/local/bin/micromamba
+
+    # 3. Criar ambiente de bioinformatica
+    export MAMBA_ROOT_PREFIX=/opt/micromamba
+
+
+micromamba create -y \
+    -p /opt/bioenv \
+    -c conda-forge \
+    -c bioconda \
+    --strict-channel-priority \
+    python=3.11 \
+    fastqc=0.13.0 \
+    multiqc=1.35 \
+    fastp=1.4.0 \
+    flye=2.9.6 \
+    quast=5.3.0 \
+    busco=6.1.0
+
+# Executar SPAdes e Prokka com as dependencias do Ubuntu
+for program in spades.py prokka; do
+    printf '#!/bin/sh\nexport PATH=/usr/bin:/bin\nexec /usr/bin/%s "$@"\n' "$program" \
+        > "/usr/local/bin/$program"
+    chmod +x "/usr/local/bin/$program"
+done
+
+    # 4. Guardar versoes instaladas
+    micromamba list -p /opt/bioenv \
+        > /opt/versions-software.txt
+
+    # 5. Limpar ficheiros temporarios
+    micromamba clean --all --yes
     apt-get clean
+    rm -rf /var/lib/apt/lists/*
 
 %environment
+    export PATH="/opt/bioenv/bin:$PATH"
+    export MAMBA_ROOT_PREFIX=/opt/micromamba
     export LC_ALL=C.UTF-8
     export LANG=C.UTF-8
+    export PROKKA_DBDIR=/opt/prokka/db
 
 %runscript
     exec /bin/bash ./go.sh
+
+%test
+    command -v fastqc
+    command -v multiqc
+    command -v fastp
+    command -v spades.py
+    command -v flye
+    command -v quast.py
+    command -v busco
+    command -v prokka
