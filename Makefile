@@ -2,9 +2,9 @@ THREADS = 2
 MIN_QUAL = 20
 MIN_LENGTH = 100
 
-.PHONY: all bootstrap download_data download_reference
+.PHONY: all bootstrap download_data download_reference qc
 
-all: bootstrap download_data download_reference
+all: bootstrap download_data download_reference qc
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -49,3 +49,19 @@ download_reference: data/reference/GCA_018093205.1.fna
 data/reference/GCA_018093205.1.fna:
 	mkdir -p $(dir $@)
 	wget -O $@.tmp "https://www.ebi.ac.uk/ena/browser/api/fasta/GCA_018093205.1?download=true" && mv $@.tmp $@
+
+# Controlo de qualidade (QC)
+
+qc: analysis/qc_reports/qc.html
+
+# FastQC
+analysis/qc_reports/%_fastqc.html: data/raw_data/%.fastq.gz
+	mkdir -p $(dir $@)
+	fastqc -t $(THREADS) --outdir $(dir $@) $<
+
+# MultiQC
+analysis/qc_reports/qc.html: \
+	analysis/qc_reports/SRR13745244_1_fastqc.html \
+	analysis/qc_reports/SRR13745244_2_fastqc.html \
+	analysis/qc_reports/SRR13745250_1_fastqc.html
+	multiqc --force -o $(dir $@) -n qc.html $(dir $@)
