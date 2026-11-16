@@ -3,9 +3,9 @@ MIN_QUAL = 20
 MIN_LENGTH = 100
 GENOME_SIZE = 2.7m
 
-.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid
+.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast
 
-all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid
+all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -120,3 +120,22 @@ analysis/assemblies/spades_hybrid/scaffolds.fasta: data/cleaned_data/SRR13745244
 		--nanopore data/raw_data/SRR13745250_1.fastq.gz \
 		-o analysis/assemblies/spades_hybrid \
 		-t $(THREADS)
+
+# Avaliação comparativa das montagens com QUAST
+
+evaluate_quast: analysis/evaluation/quast/report.tsv
+
+analysis/evaluation/quast/report.tsv: \
+    analysis/assemblies/flye_assembly/assembly.fasta \
+    analysis/assemblies/spades_illumina_only/scaffolds.fasta \
+    analysis/assemblies/spades_hybrid/scaffolds.fasta \
+    data/reference/GCA_018093205.1.fna
+	mkdir -p analysis/evaluation
+	quast.py \
+	    -t $(THREADS) \
+	    -r data/reference/GCA_018093205.1.fna \
+	    --labels "Nanopore-only,Illumina-only,Hybrid" \
+	    -o analysis/evaluation/quast \
+	    analysis/assemblies/flye_assembly/assembly.fasta \
+	    analysis/assemblies/spades_illumina_only/scaffolds.fasta \
+	    analysis/assemblies/spades_hybrid/scaffolds.fasta
