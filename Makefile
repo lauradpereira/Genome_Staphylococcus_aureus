@@ -3,9 +3,9 @@ MIN_QUAL = 20
 MIN_LENGTH = 100
 GENOME_SIZE = 2.7m
 
-.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina
+.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid
 
-all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina
+all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -93,7 +93,7 @@ analysis/assemblies/flye_assembly/assembly.fasta: data/raw_data/SRR13745250_1.fa
 	    --out-dir analysis/assemblies/flye_assembly \
 	    --genome-size $(GENOME_SIZE) \
 	    --threads $(THREADS)
-      
+
 # Montagem Illumina-only com SPAdes
 
 assemble_illumina: analysis/assemblies/spades_illumina_only/scaffolds.fasta
@@ -105,4 +105,18 @@ analysis/assemblies/spades_illumina_only/scaffolds.fasta: data/cleaned_data/SRR1
 		--pe1-1 data/cleaned_data/SRR13745244_1.clean.fastq.gz \
 		--pe1-2 data/cleaned_data/SRR13745244_2.clean.fastq.gz \
 		-o analysis/assemblies/spades_illumina_only \
+		-t $(THREADS)
+
+# Montagem hibrida - Illumina + Nanopore
+
+assemble_hybrid: analysis/assemblies/spades_hybrid/scaffolds.fasta
+
+analysis/assemblies/spades_hybrid/scaffolds.fasta: data/cleaned_data/SRR13745244_1.clean.fastq.gz data/cleaned_data/SRR13745244_2.clean.fastq.gz data/raw_data/SRR13745250_1.fastq.gz
+	mkdir -p analysis/assemblies
+	rm -rf analysis/assemblies/spades_hybrid
+	spades.py \
+		--pe1-1 data/cleaned_data/SRR13745244_1.clean.fastq.gz \
+		--pe1-2 data/cleaned_data/SRR13745244_2.clean.fastq.gz \
+		--nanopore data/raw_data/SRR13745250_1.fastq.gz \
+		-o analysis/assemblies/spades_hybrid \
 		-t $(THREADS)
