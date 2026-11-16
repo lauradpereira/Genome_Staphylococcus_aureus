@@ -1,10 +1,11 @@
 THREADS = 2
 MIN_QUAL = 20
 MIN_LENGTH = 100
+GENOME_SIZE = 2.7m
 
-.PHONY: all bootstrap download_data download_reference qc clean_illumina
+.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore
 
-all: bootstrap download_data download_reference qc clean_illumina
+all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -83,4 +84,13 @@ data/cleaned_data/SRR13745244_1.clean.fastq.gz data/cleaned_data/SRR13745244_2.c
 		--detect_adapter_for_pe \
 		-w $(THREADS)
 
+# Montagem Nanopore-only com Flye
+assemble_nanopore: analysis/assemblies/flye_assembly/assembly.fasta
+
+analysis/assemblies/flye_assembly/assembly.fasta: data/raw_data/SRR13745250_1.fastq.gz
+	mkdir -p analysis/assemblies
+	flye --nano-raw $< \
+	    --out-dir analysis/assemblies/flye_assembly \
+	    --genome-size $(GENOME_SIZE) \
+	    --threads $(THREADS)
 
