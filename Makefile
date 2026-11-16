@@ -1,10 +1,9 @@
-THREADS = 2
 MIN_QUAL = 20
 MIN_LENGTH = 100
 
-.PHONY: all bootstrap download_data download_reference qc
+.PHONY: all bootstrap download_data download_reference qc clean_illumina
 
-all: bootstrap download_data download_reference qc
+all: bootstrap download_data download_reference qc clean_illumina
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -65,3 +64,22 @@ analysis/qc_reports/qc.html: \
 	analysis/qc_reports/SRR13745244_2_fastqc.html \
 	analysis/qc_reports/SRR13745250_1_fastqc.html
 	multiqc --force -o $(dir $@) -n qc.html $(dir $@)
+
+# Limpeza dos dados Illumina
+
+clean_illumina: data/cleaned_data/SRR13745244_1.clean.fastq.gz data/cleaned_data/SRR13745244_2.clean.fastq.gz
+
+data/cleaned_data/SRR13745244_1.clean.fastq.gz data/cleaned_data/SRR13745244_2.clean.fastq.gz &: data/raw_data/SRR13745244_1.fastq.gz data/raw_data/SRR13745244_2.fastq.gz
+	mkdir -p data/cleaned_data analysis/qc_reports
+	fastp \
+		-i data/raw_data/SRR13745244_1.fastq.gz \
+		-I data/raw_data/SRR13745244_2.fastq.gz \
+		-o data/cleaned_data/SRR13745244_1.clean.fastq.gz \
+		-O data/cleaned_data/SRR13745244_2.clean.fastq.gz \
+		-h analysis/qc_reports/illumina_fastp.html \
+		-j analysis/qc_reports/illumina_fastp.json \
+		-q $(MIN_QUAL) -l $(MIN_LENGTH) \
+		--detect_adapter_for_pe \
+		-w $(THREADS)
+
+
