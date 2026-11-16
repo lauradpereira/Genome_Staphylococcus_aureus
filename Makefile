@@ -3,9 +3,9 @@ MIN_QUAL = 20
 MIN_LENGTH = 100
 GENOME_SIZE = 2.7m
 
-.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast
+.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco
 
-all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast
+all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -139,3 +139,64 @@ analysis/evaluation/quast/report.tsv: \
 	    analysis/assemblies/flye_assembly/assembly.fasta \
 	    analysis/assemblies/spades_illumina_only/scaffolds.fasta \
 	    analysis/assemblies/spades_hybrid/scaffolds.fasta
+
+
+# Avaliação comparativa das montagens com BUSCO
+
+BUSCO_LINEAGE = bacteria_odb10
+BUSCO_DIR = analysis/evaluation/busco
+BUSCO_DB = data/reference/busco_downloads
+
+evaluate_busco: \
+    $(BUSCO_DIR)/illumina_only/short_summary.specific.$(BUSCO_LINEAGE).illumina_only.txt \
+    $(BUSCO_DIR)/nanopore_only/short_summary.specific.$(BUSCO_LINEAGE).nanopore_only.txt \
+    $(BUSCO_DIR)/hybrid/short_summary.specific.$(BUSCO_LINEAGE).hybrid.txt \
+    $(BUSCO_DIR)/reference/short_summary.specific.$(BUSCO_LINEAGE).reference.txt
+
+# BUSCO - Illumina-only
+$(BUSCO_DIR)/illumina_only/short_summary.specific.$(BUSCO_LINEAGE).illumina_only.txt: analysis/assemblies/spades_illumina_only/scaffolds.fasta
+	mkdir -p $(BUSCO_DIR) $(BUSCO_DB)
+	busco -i $< \
+	    -o illumina_only \
+	    -l $(BUSCO_LINEAGE) \
+	    -m genome \
+	    -c $(THREADS) \
+	    --out_path $(BUSCO_DIR) \
+	    --download_path $(BUSCO_DB) \
+	    -f
+
+# BUSCO - Nanopore-only
+$(BUSCO_DIR)/nanopore_only/short_summary.specific.$(BUSCO_LINEAGE).nanopore_only.txt: analysis/assemblies/flye_assembly/assembly.fasta
+	mkdir -p $(BUSCO_DIR) $(BUSCO_DB)
+	busco -i $< \
+	    -o nanopore_only \
+	    -l $(BUSCO_LINEAGE) \
+	    -m genome \
+	    -c $(THREADS) \
+	    --out_path $(BUSCO_DIR) \
+	    --download_path $(BUSCO_DB) \
+	    -f
+
+# BUSCO - Hibrida
+$(BUSCO_DIR)/hybrid/short_summary.specific.$(BUSCO_LINEAGE).hybrid.txt: analysis/assemblies/spades_hybrid/scaffolds.fasta
+	mkdir -p $(BUSCO_DIR) $(BUSCO_DB)
+	busco -i $< \
+	    -o hybrid \
+	    -l $(BUSCO_LINEAGE) \
+	    -m genome \
+	    -c $(THREADS) \
+	    --out_path $(BUSCO_DIR) \
+	    --download_path $(BUSCO_DB) \
+	    -f
+
+# BUSCO - Genoma de referencia
+$(BUSCO_DIR)/reference/short_summary.specific.$(BUSCO_LINEAGE).reference.txt: data/reference/GCA_018093205.1.fna
+	mkdir -p $(BUSCO_DIR) $(BUSCO_DB)
+	busco -i $< \
+	    -o reference \
+	    -l $(BUSCO_LINEAGE) \
+	    -m genome \
+	    -c $(THREADS) \
+	    --out_path $(BUSCO_DIR) \
+	    --download_path $(BUSCO_DB) \
+	    -f
