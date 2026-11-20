@@ -1,11 +1,31 @@
+SHELL := /bin/bash
+.SHELLFLAGS := -e -o pipefail -c
+
 THREADS = 2
 MIN_QUAL = 20
 MIN_LENGTH = 100
 GENOME_SIZE = 2.7m
 
-.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco
+# Ferramentas de polimento
+POLISH_BIN = /opt/polishenv/bin
 
-all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco
+# Montagem Flye original
+FLYE_FASTA = analysis/assemblies/flye_assembly/assembly.fasta
+
+# Reads Illumina limpos
+ILLUMINA_R1 = data/cleaned_data/SRR13745244_1.clean.fastq.gz
+ILLUMINA_R2 = data/cleaned_data/SRR13745244_2.clean.fastq.gz
+
+# Alinhamento Illumina
+FLYE_BAM = analysis/assemblies/flye_assembly/illumina_alignment.sorted.bam
+
+# Montagem polida
+POLISHED_FASTA = analysis/assemblies/flye_polished/flye_polished.fasta
+
+
+.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing
+
+all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -200,3 +220,55 @@ $(BUSCO_DIR)/reference/short_summary.specific.$(BUSCO_LINEAGE).reference.txt: da
 	    --out_path $(BUSCO_DIR) \
 	    --download_path $(BUSCO_DB) \
 	    -f
+
+
+# Polimento da montagem Flye com Pilon
+
+polish_nanopore: $(POLISHED_FASTA)
+
+# 1. Indexar a montagem Flye com BWA-MEM2
+$(FLYE_FASTA).bwt.2bit.64: $(FLYE_FASTA)
+	$(POLISH_BIN)/bwa-mem2 index $<
+
+# 2. Alinhar Illumina e criar BAM ordenado
+$(FLYE_BAM): $(FLYE_FASTA).bwt.2bit.64 $(ILLUMINA_R1) $(ILLUMINA_R2)
+	mkdir -p $(dir $@)
+	$(POLISH_BIN)/bwa-mem2 mem \
+	    -t $(THREADS) \
+	    $(FLYE_FASTA) \
+	    $(ILLUMINA_R1) \
+	    $(ILLUMINA_R2) | \
+	    $(POLISH_BIN)/samtools sort \
+	    -@ $(THREADS) -o $@.tmp -
+	$(POLISH_BIN)/samtools quickcheck $@.tmp
+	mv $@.tmp $@
+
+# 3. Indexar o BAM
+$(FLYE_BAM).bai: $(FLYE_BAM)
+	$(POLISH_BIN)/samtools index $<
+
+# 4. Executar Pilon
+$(POLISHED_FASTA): $(FLYE_FASTA) $(FLYE_BAM).bai
+	mkdir -p $(dir $@)
+	PATH="$(POLISH_BIN):$$PATH" $(POLISH_BIN)/pilon \
+	    --genome $(FLYE_FASTA) \
+	    --frags $(FLYE_BAM) \
+	    --output flye_polished \
+	    --outdir analysis/assemblies/flye_polished \
+	    --threads $(THREADS)
+	test -s $@
+
+# Comparacao Flye original vs polido
+
+evaluate_polishing: analysis/evaluation/quast_polishing/report.tsv
+
+analysis/evaluation/quast_polishing/report.tsv: \
+    $(FLYE_FASTA) $(POLISHED_FASTA) data/reference/GCA_018093205.1.fna
+	quast.py \
+	    -t $(THREADS) \
+	    -r data/reference/GCA_018093205.1.fna \
+	    --labels "Flye-original,Flye-polido" \
+	    -o analysis/evaluation/quast_polishing \
+	    $(FLYE_FASTA) \
+	    $(POLISHED_FASTA)
+	test -s $@

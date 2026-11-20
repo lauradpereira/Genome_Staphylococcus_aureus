@@ -81,6 +81,17 @@ micromamba create -y \
     quast=5.3.0 \
     busco=6.1.0
 
+ # 4. Criar ambiente para polimento com Pilon
+    micromamba create -y \
+        -p /opt/polishenv \
+        -c conda-forge \
+        -c bioconda \
+        --strict-channel-priority \
+        bwa-mem2=2.3 \
+        samtools=1.22.1 \
+        pilon=1.24
+
+
 # Executar SPAdes e Prokka com as dependencias do Ubuntu
 for program in spades.py prokka; do
     printf '#!/bin/sh\nexport PATH=/usr/bin:/bin\nexec /usr/bin/%s "$@"\n' "$program" \
