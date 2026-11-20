@@ -23,9 +23,9 @@ FLYE_BAM = analysis/assemblies/flye_assembly/illumina_alignment.sorted.bam
 POLISHED_FASTA = analysis/assemblies/flye_polished/flye_polished.fasta
 
 
-.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing
+.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished
 
-all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing
+all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -271,4 +271,21 @@ analysis/evaluation/quast_polishing/report.tsv: \
 	    -o analysis/evaluation/quast_polishing \
 	    $(FLYE_FASTA) \
 	    $(POLISHED_FASTA)
+	test -s $@
+
+
+# Avaliacao BUSCO da montagem Nanopore polida
+
+evaluate_busco_polished: \
+    $(BUSCO_DIR)/nanopore_polished/short_summary.specific.$(BUSCO_LINEAGE).nanopore_polished.txt
+
+$(BUSCO_DIR)/nanopore_polished/short_summary.specific.$(BUSCO_LINEAGE).nanopore_polished.txt: $(POLISHED_FASTA)
+	mkdir -p $(BUSCO_DIR) $(BUSCO_DB)
+	busco -i $< \
+	    -o nanopore_polished \
+	    -l $(BUSCO_LINEAGE) \
+	    -m genome \
+	    -c $(THREADS) \
+	    --out_path $(BUSCO_DIR) \
+	    --download_path $(BUSCO_DB) -f
 	test -s $@
