@@ -23,7 +23,7 @@ FLYE_BAM = analysis/assemblies/flye_assembly/illumina_alignment.sorted.bam
 POLISHED_FASTA = analysis/assemblies/flye_polished/flye_polished.fasta
 
 
-.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished
+.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished annotate_illumina
 
 all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished
 
@@ -289,3 +289,24 @@ $(BUSCO_DIR)/nanopore_polished/short_summary.specific.$(BUSCO_LINEAGE).nanopore_
 	    --out_path $(BUSCO_DIR) \
 	    --download_path $(BUSCO_DB) -f
 	test -s $@
+
+
+# Anotação genómica com Prokka
+
+prokka_illumina: analysis/annotation/illumina_only/illumina_only.gff
+
+# Anotação da montagem Illumina-only
+
+analysis/annotation/illumina_only/illumina_only.gff: \
+    analysis/assemblies/spades_illumina_only/scaffolds.fasta
+	mkdir -p analysis/annotation
+	prokka --force \
+	    --outdir analysis/annotation/illumina_only \
+	    --prefix illumina_only \
+	    --kingdom Bacteria \
+	    --genus Staphylococcus \
+	    --species aureus \
+	    --cpus $(THREADS) \
+	    $<
+	test -s $@
+	test -s analysis/annotation/illumina_only/illumina_only.txt
