@@ -23,9 +23,9 @@ FLYE_BAM = analysis/assemblies/flye_assembly/illumina_alignment.sorted.bam
 POLISHED_FASTA = analysis/assemblies/flye_polished/flye_polished.fasta
 
 
-.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished prokka_illumina prokka_nanopore prokka_hybrid prokka_reference annotate
+.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished prokka_illumina prokka_nanopore prokka_hybrid prokka_reference annotate gerar_resultados
 
-all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished annotate
+all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished annotate gerar_resultados
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -366,3 +366,10 @@ analysis/annotation/reference/reference.gff: data/reference/GCA_018093205.1.fna
 	test -s analysis/annotation/reference/reference.txt
 
 annotate: prokka_illumina prokka_nanopore prokka_hybrid prokka_reference
+
+# Gerar de forma automática da tabela de resultados
+
+gerar_resultados: annotate evaluate_quast evaluate_busco
+	python3 scripts/resultados.py
+	mkdir -p deliverables
+	cp resultados.tsv deliverables/resultados.tsv
