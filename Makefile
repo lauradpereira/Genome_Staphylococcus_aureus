@@ -23,7 +23,7 @@ FLYE_BAM = analysis/assemblies/flye_assembly/illumina_alignment.sorted.bam
 POLISHED_FASTA = analysis/assemblies/flye_polished/flye_polished.fasta
 
 
-.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished annotate
+.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished prokka_illumina prokka_nanopore prokka_hybrid prokka_reference annotate
 
 all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished annotate
 
@@ -347,4 +347,22 @@ analysis/annotation/hybrid/hybrid.gff: analysis/assemblies/spades_hybrid/scaffol
 	test -s $@
 	test -s analysis/annotation/hybrid/hybrid.txt
 
-annotate: prokka_illumina prokka_nanopore prokka_hybrid
+
+# Anotacao do genoma de referencia com Prokka
+
+prokka_reference: analysis/annotation/reference/reference.gff
+
+analysis/annotation/reference/reference.gff: data/reference/GCA_018093205.1.fna
+	mkdir -p analysis/annotation
+	prokka --force \
+	    --outdir analysis/annotation/reference \
+	    --prefix reference \
+	    --kingdom Bacteria \
+	    --genus Staphylococcus \
+	    --species aureus \
+	    --cpus $(THREADS) \
+	    $<
+	test -s $@
+	test -s analysis/annotation/reference/reference.txt
+
+annotate: prokka_illumina prokka_nanopore prokka_hybrid prokka_reference
