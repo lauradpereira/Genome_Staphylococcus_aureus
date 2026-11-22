@@ -23,9 +23,9 @@ FLYE_BAM = analysis/assemblies/flye_assembly/illumina_alignment.sorted.bam
 POLISHED_FASTA = analysis/assemblies/flye_polished/flye_polished.fasta
 
 
-.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished annotate_illumina
+.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished annotate
 
-all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished
+all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished annotate
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -310,3 +310,41 @@ analysis/annotation/illumina_only/illumina_only.gff: \
 	    $<
 	test -s $@
 	test -s analysis/annotation/illumina_only/illumina_only.txt
+
+
+# Anotacao da montagem Nanopore-only com Prokka
+
+prokka_nanopore: analysis/annotation/nanopore_only/nanopore_only.gff
+
+analysis/annotation/nanopore_only/nanopore_only.gff: analysis/assemblies/flye_assembly/assembly.fasta
+	mkdir -p analysis/annotation
+	prokka --force \
+	    --outdir analysis/annotation/nanopore_only \
+	    --prefix nanopore_only \
+	    --kingdom Bacteria \
+	    --genus Staphylococcus \
+	    --species aureus \
+	    --cpus $(THREADS) \
+	    $<
+	test -s $@
+	test -s analysis/annotation/nanopore_only/nanopore_only.txt
+
+
+# Anotacao da montagem Hybrid com Prokka
+
+prokka_hybrid: analysis/annotation/hybrid/hybrid.gff
+
+analysis/annotation/hybrid/hybrid.gff: analysis/assemblies/spades_hybrid/scaffolds.fasta
+	mkdir -p analysis/annotation
+	prokka --force \
+	    --outdir analysis/annotation/hybrid \
+	    --prefix hybrid \
+	    --kingdom Bacteria \
+	    --genus Staphylococcus \
+	    --species aureus \
+	    --cpus $(THREADS) \
+	    $<
+	test -s $@
+	test -s analysis/annotation/hybrid/hybrid.txt
+
+annotate: prokka_illumina prokka_nanopore prokka_hybrid
