@@ -52,6 +52,7 @@ No ficheiro `resultados.tsv`, cada linha apresenta uma métrica. As colunas iden
 | `Nanopore-only` | Montagem original obtida com o Flye a partir dos reads Nanopore, antes do polimento. |
 | `Hybrid` | Montagem obtida com o SPAdes a partir dos reads Illumina e Nanopore. |
 | `GCA_018093205.1` | Genoma de referência publicado. |
+
 Para as montagens obtidas com o SPAdes, as métricas de contiguidade referem-se aos ficheiros `scaffolds.fasta`.
 A comparação pelo QUAST entre a montagem Flye original e a polida encontra-se em `analysis/evaluation/quast_polishing/report.tsv`. O resumo do BUSCO para a montagem polida encontra-se em `analysis/evaluation/busco/nanopore_polished/`.
 
