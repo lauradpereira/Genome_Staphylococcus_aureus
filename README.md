@@ -1,5 +1,7 @@
 # Montagem e anotação do genoma de *Staphylococcus aureus*
-Este trabalho compara três estratégias de montagem do mesmo isolado de *Staphylococcus aureus*. A primeira usa reads curtos Illumina (`SRR13745244`), a segunda usa reads longos Nanopore (`SRR13745250`) e a terceira combina as duas tecnologias. O genoma publicado `GCA_018093205.1` serve de referência. Uma análise adicional avalia o efeito do polimento da montagem Nanopore com reads Illumina.
+Este trabalho compara quatro estratégias de montagem do mesmo isolado de *Staphylococcus aureus*. Usámos o SPAdes com reads curtos Illumina (`SRR13745244`), o Flye com reads longos Nanopore (`SRR13745250`), o SPAdes híbrido com ambas as tecnologias e o Flye seguido de polimento com Pilon usando os reads Illumina filtrados. O genoma publicado `GCA_018093205.1` serve de referência.
+
+Selecionámos a montagem **Flye polida com Pilon** para entrega. O polimento preservou a montagem num único contig e a percentagem de marcadores BUSCO completos passou de 63,7% para 100,0%. No ficheiro `resultados.tsv`, a coluna `Hybrid` corresponde a esta quarta estratégia.
 
 ## Autoras
 | Nome completo | Email institucional |
@@ -13,7 +15,7 @@ Para executar a análise, é necessário um computador Linux com Git, Apptainer 
 apptainer build workflow.sif workflow.def
 apptainer run workflow.sif
 ```
-O primeiro comando cria o ficheiro `workflow.sif`, que reúne as ferramentas necessárias para a análise e permite usá-las sem ter de instalar cada uma separadamente no computador. O segundo comando usa esse ficheiro para executar o script `./go.sh`. O script chama `make all`, que coordena as etapas desde a obtenção dos dados até à criação da tabela comparativa.
+O primeiro comando cria o ficheiro `workflow.sif`, que reúne as ferramentas necessárias para a análise e permite usá-las sem ter de instalar cada uma separadamente no computador. O segundo comando usa esse ficheiro para executar o script `./go.sh`. O script chama `make all`, desde a obtenção dos dados até à criação do FASTA, da anotação GFF e da tabela comparativa em `deliverables/`.
 Para repetir a análise com o ficheiro `workflow.sif` já criado, basta executar `apptainer run workflow.sif` na pasta principal do projeto.
 
 ## Organização do projeto
@@ -23,13 +25,14 @@ Para repetir a análise com o ficheiro `workflow.sif` já criado, basta executar
 | `go.sh` | Script que inicia a análise através do comando `make all`. |
 | `Makefile` | Regras que definem as etapas da análise e as dependências entre elas. |
 | `scripts/resultados.py` | Script que recolhe as métricas e gera a tabela comparativa. |
+| `relatorio.ipynb` | Jupyter Notebook com o código-fonte do relatório científico, incluindo a importação automática dos resultados, tabelas, figuras e discussão. |
 | `data/raw_data/` | Reads originais de Illumina e Nanopore. |
 | `data/cleaned_data/` | Reads Illumina após filtragem. |
 | `data/reference/` | Genoma de referência e dados de referência do BUSCO. |
 | `analysis/qc_reports/` | Relatórios de controlo de qualidade do FastQC, MultiQC e fastp. |
 | `analysis/assemblies/` | Montagens Illumina, Nanopore e híbrida, bem como a versão polida da montagem Nanopore. |
 | `analysis/evaluation/` | Resultados do QUAST e do BUSCO, incluindo a avaliação da montagem polida. |
-| `analysis/annotation/` | Anotações das três montagens principais e do genoma de referência, obtidas com o Prokka. |
+| `analysis/annotation/` | Anotações das quatro montagens e do genoma de referência, obtidas com o Prokka. |
 | `resultados.tsv` | Tabela comparativa gerada na raiz do projeto. |
 | `deliverables/` | Diretório dos ficheiros de entrega descritos abaixo. |
 
@@ -50,17 +53,20 @@ No ficheiro `resultados.tsv`, cada linha apresenta uma métrica. As colunas iden
 |---|---|
 | `Illumina-only` | Montagem obtida com o SPAdes a partir dos reads Illumina. |
 | `Nanopore-only` | Montagem original obtida com o Flye a partir dos reads Nanopore, antes do polimento. |
-| `Hybrid` | Montagem obtida com o SPAdes a partir dos reads Illumina e Nanopore. |
+| `Hybrid` | Montagem Flye polida com Pilon usando os reads Illumina. Corresponde a Flye-polished no QUAST e a nanopore_polished no BUSCO e no Prokka. |
 | `GCA_018093205.1` | Genoma de referência publicado. |
 
-Para as montagens obtidas com o SPAdes, as métricas de contiguidade referem-se aos ficheiros `scaffolds.fasta`.
+A comparação das quatro estratégias encontra-se em `analysis/evaluation/quast/report.tsv`. A montagem SPAdes híbrida aparece como `SPAdes-hybrid` nesse relatório e usa a pasta `hybrid/` nos resultados do BUSCO e do Prokka. A tabela de entrega mantém as quatro colunas indicadas acima.
+
+Na execução final, a coluna `Hybrid` apresenta **2 719 053 bp, 1 contig, N50 de 2 719 053 bp, 32,88% de GC, 100,0% de BUSCO completos e 2 504 CDSs**. A contagem de CDSs pode ser consultada em `analysis/annotation/nanopore_polished/nanopore_polished.txt`.
+
+Para as montagens obtidas com o SPAdes, as métricas de contiguidade referem-se aos ficheiros `scaffolds.fasta`. Na avaliação das quatro montagens, o QUAST considerou apenas sequências com pelo menos 500 pb, o limiar predefinido, para calcular o número de contigs, o tamanho total e o N50.
 A comparação pelo QUAST entre a montagem Flye original e a polida encontra-se em `analysis/evaluation/quast_polishing/report.tsv`. O resumo do BUSCO para a montagem polida encontra-se em `analysis/evaluation/busco/nanopore_polished/`.
 
 ## Ficheiros de entrega
 | Ficheiro | Conteúdo |
 |---|---|
 | `deliverables/resultados.tsv` | Cópia da tabela comparativa gerada na raiz do projeto. |
-| `deliverables/genome.fasta.gz` | Sequência da montagem selecionada, em formato FASTA comprimido. |
-| `deliverables/genome.gff.gz` | Anotação da mesma montagem, em formato GFF comprimido. |
+| `deliverables/genome.fasta.gz` | Sequência Flye polida com Pilon, extraída da secção FASTA do GFF do Prokka para preservar os identificadores dos contigs. |
+| `deliverables/genome.gff.gz` | Anotação Prokka da mesma montagem polida, em formato GFF comprimido. |
 | `deliverables/relatorio.pdf` | Relatório científico com os métodos, a comparação das montagens e a justificação da escolha final. |
-
