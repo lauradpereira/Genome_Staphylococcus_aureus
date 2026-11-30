@@ -5,12 +5,15 @@ import re
 from itertools import accumulate
 from pathlib import Path
 
+
 raiz = Path(__file__).resolve().parent.parent
-montagens = [("Illumina-only", "illumina_only"), ("Nanopore-only", "nanopore_only"), ("Hybrid", "hybrid")]
+# A coluna Hybrid corresponde à montagem Flye polida com Pilon.
+# A montagem híbrida SPAdes é analisada separadamente no relatório.
+montagens = [("Illumina-only", "illumina_only"), ("Nanopore-only", "nanopore_only"), ("Hybrid", "nanopore_polished")]
 colunas = montagens + [("GCA_018093205.1", "reference")]
 metricas = ["Tamanho_Genoma_bp", "Num_Contigs", "N50_bp", "GC_percent", "BUSCO_Complete_percent", "Num_CDSs"]
 
-# QUAST: dados das três montagens
+# QUAST: relatório das quatro montagens; selecionar as três do TSV.
 with (raiz / "analysis/evaluation/quast/report.tsv").open() as f:
     leitor = csv.reader(f, delimiter="\t")
     etiquetas = next(leitor)[1:]
@@ -18,7 +21,8 @@ with (raiz / "analysis/evaluation/quast/report.tsv").open() as f:
 
 dados = {}
 for nome_tabela, _ in montagens:
-    dados[nome_tabela] = [quast[campo][nome_tabela] for campo in ("Total length", "# contigs", "N50", "GC (%)")]
+    etiqueta = "Flye-polished" if nome_tabela == "Hybrid" else nome_tabela
+    dados[nome_tabela] = [quast[campo][etiqueta] for campo in ("Total length", "# contigs", "N50", "GC (%)")]
 
 # FASTA: dados da referência (incluindo N50, mesmo com vários contigs)
 fasta = (raiz / "data/reference/GCA_018093205.1.fna").read_text()
