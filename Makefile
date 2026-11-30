@@ -1,5 +1,6 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -e -o pipefail -c
+.DELETE_ON_ERROR:
 
 THREADS = 2
 MIN_QUAL = 20
@@ -23,9 +24,9 @@ FLYE_BAM = analysis/assemblies/flye_assembly/illumina_alignment.sorted.bam
 POLISHED_FASTA = analysis/assemblies/flye_polished/flye_polished.fasta
 
 
-.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished prokka_illumina prokka_nanopore prokka_hybrid prokka_reference annotate gerar_resultados
+.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished prokka_illumina prokka_nanopore prokka_hybrid prokka_reference annotate gerar_resultados entregar_genoma
 
-all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished annotate gerar_resultados
+all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished annotate gerar_resultados entregar_genoma
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -149,16 +150,18 @@ analysis/evaluation/quast/report.tsv: \
     analysis/assemblies/flye_assembly/assembly.fasta \
     analysis/assemblies/spades_illumina_only/scaffolds.fasta \
     analysis/assemblies/spades_hybrid/scaffolds.fasta \
-    data/reference/GCA_018093205.1.fna
+    $(POLISHED_FASTA) data/reference/GCA_018093205.1.fna Makefile
 	mkdir -p analysis/evaluation
 	quast.py \
 	    -t $(THREADS) \
 	    -r data/reference/GCA_018093205.1.fna \
-	    --labels "Nanopore-only,Illumina-only,Hybrid" \
+	    --labels "Nanopore-only,Illumina-only,SPAdes-hybrid,Flye-polished" \
 	    -o analysis/evaluation/quast \
 	    analysis/assemblies/flye_assembly/assembly.fasta \
 	    analysis/assemblies/spades_illumina_only/scaffolds.fasta \
-	    analysis/assemblies/spades_hybrid/scaffolds.fasta
+	    analysis/assemblies/spades_hybrid/scaffolds.fasta \
+	    $(POLISHED_FASTA)
+	test -s $@
 
 
 # Avaliação comparativa das montagens com BUSCO
@@ -167,11 +170,15 @@ BUSCO_LINEAGE = bacteria_odb10
 BUSCO_DIR = analysis/evaluation/busco
 BUSCO_DB = data/reference/busco_downloads
 
-evaluate_busco: \
+BUSCO_REPORTS = \
     $(BUSCO_DIR)/illumina_only/short_summary.specific.$(BUSCO_LINEAGE).illumina_only.txt \
     $(BUSCO_DIR)/nanopore_only/short_summary.specific.$(BUSCO_LINEAGE).nanopore_only.txt \
     $(BUSCO_DIR)/hybrid/short_summary.specific.$(BUSCO_LINEAGE).hybrid.txt \
     $(BUSCO_DIR)/reference/short_summary.specific.$(BUSCO_LINEAGE).reference.txt
+
+BUSCO_REPORTS += $(BUSCO_DIR)/nanopore_polished/short_summary.specific.$(BUSCO_LINEAGE).nanopore_polished.txt
+
+evaluate_busco: $(BUSCO_REPORTS)
 
 # BUSCO - Illumina-only
 $(BUSCO_DIR)/illumina_only/short_summary.specific.$(BUSCO_LINEAGE).illumina_only.txt: analysis/assemblies/spades_illumina_only/scaffolds.fasta
@@ -290,86 +297,62 @@ $(BUSCO_DIR)/nanopore_polished/short_summary.specific.$(BUSCO_LINEAGE).nanopore_
 	    --download_path $(BUSCO_DB) -f
 	test -s $@
 
-
 # Anotação genómica com Prokka
+# A pasta hybrid mantém os resultados SPAdes anteriores. No TSV, Hybrid = nanopore_polished.
+ANNOTATION_DIR = analysis/annotation
+RUNS = illumina_only nanopore_only hybrid nanopore_polished reference
+annotation = $(ANNOTATION_DIR)/$(1)/$(1)
+PROKKA_SUMMARIES = $(foreach run,$(RUNS),$(call annotation,$(run)).txt)
+POLISHED_GFF = $(call annotation,nanopore_polished).gff
 
-prokka_illumina: analysis/annotation/illumina_only/illumina_only.gff
+# O Prokka gera o .gff e o .txt na mesma execução.
+# O resultados.py precisa do .txt para ler o número de CDSs.
+define annotate_run
+$(call annotation,$(1)).gff $(call annotation,$(1)).txt &: $(2)
+	mkdir -p $(ANNOTATION_DIR)
+	prokka --force --outdir $(ANNOTATION_DIR)/$(1) --prefix $(1) --kingdom Bacteria --genus Staphylococcus --species aureus --cpus $(THREADS) $(3) $$<
+	test -s $(call annotation,$(1)).gff
+	test -s $(call annotation,$(1)).txt
+endef
 
-# Anotação da montagem Illumina-only
+$(eval $(call annotate_run,illumina_only,analysis/assemblies/spades_illumina_only/scaffolds.fasta))
+$(eval $(call annotate_run,nanopore_only,$(FLYE_FASTA)))
+$(eval $(call annotate_run,hybrid,analysis/assemblies/spades_hybrid/scaffolds.fasta))
+$(eval $(call annotate_run,nanopore_polished,$(POLISHED_FASTA),--mincontiglen 1))
+$(eval $(call annotate_run,reference,data/reference/GCA_018093205.1.fna))
 
-analysis/annotation/illumina_only/illumina_only.gff: \
-    analysis/assemblies/spades_illumina_only/scaffolds.fasta
-	mkdir -p analysis/annotation
-	prokka --force \
-	    --outdir analysis/annotation/illumina_only \
-	    --prefix illumina_only \
-	    --kingdom Bacteria \
-	    --genus Staphylococcus \
-	    --species aureus \
-	    --cpus $(THREADS) \
-	    $<
-	test -s $@
-	test -s analysis/annotation/illumina_only/illumina_only.txt
+prokka_illumina: $(call annotation,illumina_only).gff $(call annotation,illumina_only).txt
+prokka_nanopore: $(call annotation,nanopore_only).gff $(call annotation,nanopore_only).txt
+prokka_hybrid: $(call annotation,hybrid).gff $(call annotation,hybrid).txt
+prokka_reference: $(call annotation,reference).gff $(call annotation,reference).txt
 
+.PHONY: prokka_polished
+prokka_polished: $(POLISHED_GFF) $(call annotation,nanopore_polished).txt
 
-# Anotacao da montagem Nanopore-only com Prokka
+annotate: prokka_illumina prokka_nanopore prokka_hybrid prokka_polished prokka_reference
 
-prokka_nanopore: analysis/annotation/nanopore_only/nanopore_only.gff
+# Gerar os ficheiros finais da montagem selecionada
+entregar_genoma: deliverables/genome.fasta.gz deliverables/genome.gff.gz
 
-analysis/annotation/nanopore_only/nanopore_only.gff: analysis/assemblies/flye_assembly/assembly.fasta
-	mkdir -p analysis/annotation
-	prokka --force \
-	    --outdir analysis/annotation/nanopore_only \
-	    --prefix nanopore_only \
-	    --kingdom Bacteria \
-	    --genus Staphylococcus \
-	    --species aureus \
-	    --cpus $(THREADS) \
-	    $<
-	test -s $@
-	test -s analysis/annotation/nanopore_only/nanopore_only.txt
+deliverables/genome.fasta.gz: $(POLISHED_GFF)
+	mkdir -p $(dir $@)
+	awk '/^##FASTA$$/ { fasta=1; next } fasta { print; if (/^>/) headers++ } END { if (!headers) exit 1 }' "$<" | gzip -nc > "$@.tmp"
+	gzip -t "$@.tmp"
+	mv "$@.tmp" "$@"
 
+deliverables/genome.gff.gz: $(POLISHED_GFF)
+	mkdir -p $(dir $@)
+	gzip -nc "$<" > "$@.tmp"
+	gzip -t "$@.tmp"
+	mv "$@.tmp" "$@"
 
-# Anotacao da montagem Hybrid com Prokka
+gerar_resultados: deliverables/resultados.tsv
 
-prokka_hybrid: analysis/annotation/hybrid/hybrid.gff
-
-analysis/annotation/hybrid/hybrid.gff: analysis/assemblies/spades_hybrid/scaffolds.fasta
-	mkdir -p analysis/annotation
-	prokka --force \
-	    --outdir analysis/annotation/hybrid \
-	    --prefix hybrid \
-	    --kingdom Bacteria \
-	    --genus Staphylococcus \
-	    --species aureus \
-	    --cpus $(THREADS) \
-	    $<
-	test -s $@
-	test -s analysis/annotation/hybrid/hybrid.txt
-
-
-# Anotacao do genoma de referencia com Prokka
-
-prokka_reference: analysis/annotation/reference/reference.gff
-
-analysis/annotation/reference/reference.gff: data/reference/GCA_018093205.1.fna
-	mkdir -p analysis/annotation
-	prokka --force \
-	    --outdir analysis/annotation/reference \
-	    --prefix reference \
-	    --kingdom Bacteria \
-	    --genus Staphylococcus \
-	    --species aureus \
-	    --cpus $(THREADS) \
-	    $<
-	test -s $@
-	test -s analysis/annotation/reference/reference.txt
-
-annotate: prokka_illumina prokka_nanopore prokka_hybrid prokka_reference
-
-# Gerar de forma automática da tabela de resultados
-
-gerar_resultados: annotate evaluate_quast evaluate_busco
+resultados.tsv: scripts/resultados.py analysis/evaluation/quast/report.tsv $(BUSCO_REPORTS) $(PROKKA_SUMMARIES) Makefile
 	python3 scripts/resultados.py
-	mkdir -p deliverables
-	cp resultados.tsv deliverables/resultados.tsv
+	test -s $@
+
+deliverables/resultados.tsv: resultados.tsv
+	mkdir -p $(dir $@)
+	cp $< $@.tmp
+	mv $@.tmp $@
