@@ -1,4 +1,3 @@
-
 Bootstrap: docker
 From: ubuntu:24.04
 
@@ -73,6 +72,7 @@ micromamba create -y \
     -c conda-forge \
     -c bioconda \
     --strict-channel-priority \
+	pip \
     python=3.11 \
     fastqc=0.13.0 \
     multiqc=1.35 \
@@ -80,6 +80,9 @@ micromamba create -y \
     flye=2.9.6 \
     quast=5.3.0 \
     busco=6.1.0
+
+	# Dependencia da Figura 7 do relatorio
+    /opt/bioenv/bin/python -m pip install PyMuPDF==1.26.6
 
  # 4. Criar ambiente para polimento com Pilon
     micromamba create -y \
