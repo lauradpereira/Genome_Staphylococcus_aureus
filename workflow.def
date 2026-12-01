@@ -74,6 +74,11 @@ micromamba create -y \
     --strict-channel-priority \
 	pip \
     python=3.11 \
+    nbconvert=7.16.6 \
+    ipykernel=6.29.5 \
+    weasyprint=65.1 \
+    pandas=2.2.3 \
+    matplotlib-base=3.9.4 \
     fastqc=0.13.0 \
     multiqc=1.35 \
     fastp=1.4.0 \

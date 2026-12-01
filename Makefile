@@ -10,7 +10,19 @@ GENOME_SIZE = 2.7m
 # Ferramentas de polimento
 POLISH_BIN = /opt/polishenv/bin
 
-# Montagem Flye original
+# Criar o PDF a partir do notebook e dos resultados do workflow
+deliverables/relatorio.pdf: relatorio.ipynb resultados.tsv \
+    analysis/qc_reports/qc.html \
+    analysis/evaluation/quast_polishing/report.tsv Makefile
+	mkdir -p deliverables
+	/opt/bioenv/bin/jupyter nbconvert --to html --template basic \
+	    --execute --ExecutePreprocessor.kernel_name=python3 \
+	    --ExecutePreprocessor.timeout=300 --no-input --stdout \
+	    relatorio.ipynb > "$@.html.tmp"
+	/opt/bioenv/bin/weasyprint --encoding utf-8 "$@.html.tmp" "$@.tmp"
+	test -s "$@.tmp"
+	mv "$@.tmp" "$@"
+	rm -f "$@.html.tmp"# Montagem Flye original
 FLYE_FASTA = analysis/assemblies/flye_assembly/assembly.fasta
 
 # Reads Illumina limpos
@@ -24,9 +36,9 @@ FLYE_BAM = analysis/assemblies/flye_assembly/illumina_alignment.sorted.bam
 POLISHED_FASTA = analysis/assemblies/flye_polished/flye_polished.fasta
 
 
-.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished prokka_illumina prokka_nanopore prokka_hybrid prokka_reference annotate gerar_resultados entregar_genoma
+.PHONY: all bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished prokka_illumina prokka_nanopore prokka_hybrid prokka_reference annotate gerar_resultados entregar_genoma prokka_polished
 
-all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished annotate gerar_resultados entregar_genoma
+all: bootstrap download_data download_reference qc clean_illumina assemble_nanopore assemble_illumina assemble_hybrid evaluate_quast evaluate_busco polish_nanopore evaluate_polishing evaluate_busco_polished annotate gerar_resultados entregar_genoma deliverables/relatorio.pdf
 
 bootstrap:
 	mkdir -p data/raw_data data/cleaned_data
@@ -326,7 +338,6 @@ prokka_nanopore: $(call annotation,nanopore_only).gff $(call annotation,nanopore
 prokka_hybrid: $(call annotation,hybrid).gff $(call annotation,hybrid).txt
 prokka_reference: $(call annotation,reference).gff $(call annotation,reference).txt
 
-.PHONY: prokka_polished
 prokka_polished: $(POLISHED_GFF) $(call annotation,nanopore_polished).txt
 
 annotate: prokka_illumina prokka_nanopore prokka_hybrid prokka_polished prokka_reference
@@ -356,3 +367,17 @@ deliverables/resultados.tsv: resultados.tsv
 	mkdir -p $(dir $@)
 	cp $< $@.tmp
 	mv $@.tmp $@
+
+# Criar o PDF a partir do notebook e dos resultados do workflow
+deliverables/relatorio.pdf: relatorio.ipynb resultados.tsv \
+    analysis/qc_reports/qc.html \
+    analysis/evaluation/quast_polishing/report.tsv Makefile
+	mkdir -p deliverables
+	/opt/bioenv/bin/jupyter nbconvert --to html --template basic \
+	    --execute --ExecutePreprocessor.kernel_name=python3 \
+	    --ExecutePreprocessor.timeout=300 --no-input --stdout \
+	    relatorio.ipynb > "$@.html.tmp"
+	/opt/bioenv/bin/weasyprint --encoding utf-8 "$@.html.tmp" "$@.tmp"
+	test -s "$@.tmp"
+	mv "$@.tmp" "$@"
+	rm -f "$@.html.tmp"
