@@ -121,3 +121,16 @@ a {
     text-decoration: none;
     overflow-wrap: anywhere;
 }
+
+/* Alinhar cada cabeçalho com os valores da respetiva coluna. */
+table thead th,
+table tbody td {
+    text-align: center !important;
+}
+
+/* Alinhar à esquerda os nomes das métricas e o seu cabeçalho. */
+table thead th:first-child,
+table tbody th:first-child,
+table tbody td:first-child {
+    text-align: left !important;
+}
