@@ -1,0 +1,123 @@
+/* Formato das páginas */
+@page {
+    size: A4;
+    margin: 18mm 17mm 19mm;
+
+    @bottom-center {
+        content: counter(page) " / " counter(pages);
+        font-size: 9pt;
+        color: #64748b;
+    }
+}
+
+/* Formatação geral */
+html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+body {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 10pt;
+    line-height: 1.45;
+    color: #202b38;
+}
+
+/* Ajustar as células do notebook */
+.cell, .output_wrapper, .output, .output_area,
+.output_subarea, .rendered_html {
+    display: block !important;
+    width: auto !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Títulos */
+h1, h2, h3, h4 {
+    color: #183c4d;
+    break-after: avoid;
+    line-height: 1.2;
+}
+
+h1 { font-size: 22pt; }
+h2 { font-size: 15pt; }
+h3 { font-size: 12pt; }
+h4 { font-size: 10.5pt; }
+
+p {
+    margin: 0 0 7pt;
+    orphans: 3;
+    widows: 3;
+}
+
+/* Ocultar símbolos dos títulos do Jupyter */
+.anchor-link {
+    display: none !important;
+}
+
+/* Ajustar os gráficos às margens */
+img {
+    display: block !important;
+    max-width: 100% !important;
+    height: auto !important;
+    margin: 5pt auto 10pt !important;
+}
+
+.output_png, .output_jpeg {
+    break-inside: avoid;
+}
+
+.output_area:has(.output_png),
+.output_area:has(.output_jpeg) {
+    break-inside: avoid;
+    break-before: avoid;
+}
+
+.output_area:has(.output_markdown) {
+    break-after: avoid;
+}
+
+/* Formatação das tabelas */
+table {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 8pt;
+    margin: 6pt 0 11pt !important;
+    break-inside: avoid;
+}
+
+th, td {
+    padding: 3pt 4pt !important;
+    border-bottom: 0.5pt solid #cbd5e1 !important;
+    vertical-align: middle !important;
+    overflow-wrap: anywhere;
+}
+
+thead th {
+    background: #e6eef2 !important;
+    color: #183c4d !important;
+}
+
+tbody tr:nth-child(even) {
+    background: #f3f6f8;
+}
+
+tr {
+    break-inside: avoid;
+}
+
+/* Blocos de texto e hiperligações */
+pre {
+    font-size: 8pt;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+a {
+    color: #245c76;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}

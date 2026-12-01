@@ -369,15 +369,14 @@ deliverables/resultados.tsv: resultados.tsv
 	mv $@.tmp $@
 
 # Criar o PDF a partir do notebook e dos resultados do workflow
-deliverables/relatorio.pdf: relatorio.ipynb resultados.tsv \
-    analysis/qc_reports/qc.html \
-    analysis/evaluation/quast_polishing/report.tsv Makefile
+deliverables/relatorio.pdf: relatorio.ipynb resultados.tsv analysis/qc_reports/qc.html analysis/evaluation/quast_polishing/report.tsv relatorio.css Makefile
 	mkdir -p deliverables
 	/opt/bioenv/bin/jupyter nbconvert --to html --template basic \
 	    --execute --ExecutePreprocessor.kernel_name=python3 \
 	    --ExecutePreprocessor.timeout=300 --no-input --stdout \
 	    relatorio.ipynb > "$@.html.tmp"
-	/opt/bioenv/bin/weasyprint --encoding utf-8 "$@.html.tmp" "$@.tmp"
+	/opt/bioenv/bin/weasyprint --encoding utf-8 \
+	    --stylesheet relatorio.css "$@.html.tmp" "$@.tmp"
 	test -s "$@.tmp"
 	mv "$@.tmp" "$@"
 	rm -f "$@.html.tmp"
