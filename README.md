@@ -15,8 +15,9 @@ Para executar a análise, é necessário um computador Linux com Git, Apptainer 
 apptainer build workflow.sif workflow.def
 apptainer run workflow.sif
 ```
-O primeiro comando cria o ficheiro `workflow.sif`, que reúne as ferramentas necessárias para a análise e permite usá-las sem ter de instalar cada uma separadamente no computador. O segundo comando usa esse ficheiro para executar o script `./go.sh`. O script chama `make all`, desde a obtenção dos dados até à criação do FASTA, da anotação GFF e da tabela comparativa em `deliverables/`.
-Para repetir a análise com o ficheiro `workflow.sif` já criado, basta executar `apptainer run workflow.sif` na pasta principal do projeto.
+O primeiro comando cria o ficheiro `workflow.sif`, que reúne todas as ferramentas necessárias para a análise bioinformática e para a geração do relatório científico, sem necessidade de instalar essas ferramentas separadamente no computador.
+O segundo comando executa automaticamente o script `./go.sh` dentro do container. Este script invoca `make all`, que gere todas as etapas do workflow: download dos dados, controlo de qualidade, filtragem, montagem, polimento, avaliação, anotação, geração da tabela comparativa e exportação do relatório científico para PDF.
+No final da execução, são criados o ficheiro `resultados.tsv` na raiz do projeto e os quatro ficheiros de entrega no diretório `deliverables/`.
 
 ## Organização do projeto
 | Caminho | Conteúdo |
@@ -26,6 +27,7 @@ Para repetir a análise com o ficheiro `workflow.sif` já criado, basta executar
 | `Makefile` | Regras que definem as etapas da análise e as dependências entre elas. |
 | `scripts/resultados.py` | Script que recolhe as métricas e gera a tabela comparativa. |
 | `relatorio.ipynb` | Jupyter Notebook com o código-fonte do relatório científico, incluindo a importação automática dos resultados, tabelas, figuras e discussão. |
+| `relatorio.css` | Folha de estilos CSS que define as margens, a tipografia, a formatação das tabelas e o dimensionamento das figuras na exportação do relatório para PDF. |
 | `data/raw_data/` | Reads originais de Illumina e Nanopore. |
 | `data/cleaned_data/` | Reads Illumina após filtragem. |
 | `data/reference/` | Genoma de referência e dados de referência do BUSCO. |
@@ -46,6 +48,9 @@ As versões indicadas são as especificadas no ficheiro `workflow.def`.
 | Alinhamento e polimento | BWA-MEM2 2.3, SAMtools 1.22.1 e Pilon 1.24 |
 | Avaliação | QUAST 5.3.0 e BUSCO 6.1.0 com o conjunto de marcadores `bacteria_odb10` |
 | Anotação | Prokka 1.14.6 (pacote `1.14.6+dfsg-6`) e Barrnap 0.9 (pacote `0.9+dfsg-4`) |
+| Processamento de resultados | pandas 2.2.3 e Matplotlib 3.9.4 (`matplotlib-base`) |
+| Execução do relatório | Jupyter nbconvert 7.16.6 e ipykernel 6.29.5 |
+| Exportação e tratamento de figuras | WeasyPrint 65.1 e PyMuPDF 1.26.6 |
 
 ## Como ler os resultados
 No ficheiro `resultados.tsv`, cada linha apresenta uma métrica. As colunas identificam a montagem ou o genoma a que essa métrica se refere.
@@ -70,3 +75,14 @@ A comparação pelo QUAST entre a montagem Flye original e a polida encontra-se 
 | `deliverables/genome.fasta.gz` | Sequência Flye polida com Pilon, extraída da secção FASTA do GFF do Prokka para preservar os identificadores dos contigs. |
 | `deliverables/genome.gff.gz` | Anotação Prokka da mesma montagem polida, em formato GFF comprimido. |
 | `deliverables/relatorio.pdf` | Relatório científico com os métodos, a comparação das montagens e a justificação da escolha final. |
+
+## Criar o relatório científico
+
+O código-fonte do relatório encontra-se no ficheiro `relatorio.ipynb`. O notebook importa automaticamente o ficheiro `resultados.tsv` e os relatórios produzidos pelo fastp, QUAST, BUSCO, Flye e Prokka, gerando as tabelas e figuras utilizadas na comparação das quatro estratégias de montagem.
+A criação do relatório está integrada no Makefile e é executada automaticamente através do comando `apptainer run workflow.sif`.
+O Jupyter nbconvert executa o notebook e converte-o para HTML, ocultando as células de código. Posteriormente, o WeasyPrint converte o HTML para PDF, utilizando a formatação definida no ficheiro `relatorio.css`.
+Caso se pretenda atualizar apenas o relatório, depois de concluída a análise bioinformática, pode executar-se:
+```bash
+apptainer exec workflow.sif make deliverables/relatorio.pdf
+```
+O relatório final encontra-se em `deliverables/relatorio.pdf`. A sua criação não requer a instalação manual de bibliotecas Python no computador, uma vez que todas as dependências necessárias estão incluídas no container.

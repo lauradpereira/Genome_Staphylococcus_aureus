@@ -1,6 +1,7 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -e -o pipefail -c
 .DELETE_ON_ERROR:
+.DEFAULT_GOAL := all
 
 THREADS = 2
 MIN_QUAL = 20
@@ -10,10 +11,6 @@ GENOME_SIZE = 2.7m
 # Ferramentas de polimento
 POLISH_BIN = /opt/polishenv/bin
 
-# Criar o PDF a partir do notebook e dos resultados do workflow
-deliverables/relatorio.pdf: relatorio.ipynb resultados.tsv \
-    analysis/qc_reports/qc.html \
-    analysis/evaluation/quast_polishing/report.tsv Makefile
 # Montagem Flye original
 FLYE_FASTA = analysis/assemblies/flye_assembly/assembly.fasta
 
