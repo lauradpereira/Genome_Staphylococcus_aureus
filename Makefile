@@ -14,15 +14,7 @@ POLISH_BIN = /opt/polishenv/bin
 deliverables/relatorio.pdf: relatorio.ipynb resultados.tsv \
     analysis/qc_reports/qc.html \
     analysis/evaluation/quast_polishing/report.tsv Makefile
-	mkdir -p deliverables
-	/opt/bioenv/bin/jupyter nbconvert --to html --template basic \
-	    --execute --ExecutePreprocessor.kernel_name=python3 \
-	    --ExecutePreprocessor.timeout=300 --no-input --stdout \
-	    relatorio.ipynb > "$@.html.tmp"
-	/opt/bioenv/bin/weasyprint --encoding utf-8 "$@.html.tmp" "$@.tmp"
-	test -s "$@.tmp"
-	mv "$@.tmp" "$@"
-	rm -f "$@.html.tmp"# Montagem Flye original
+# Montagem Flye original
 FLYE_FASTA = analysis/assemblies/flye_assembly/assembly.fasta
 
 # Reads Illumina limpos
