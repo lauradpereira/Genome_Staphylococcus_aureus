@@ -47,21 +47,21 @@ download_data: \
 # Illumina - read 1
 data/raw_data/SRR13745244_1.fastq.gz:
 	mkdir -p $(dir $@)
-	curl -fL --retry 5 -C - -o $@.tmp https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/044/SRR13745244/SRR13745244_1.fastq.gz
+	curl -fL --retry 5 -C - -o $@.tmp http://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/044/SRR13745244/SRR13745244_1.fastq.gz
 	echo "2c8b27b96569e4fa8fb9f5b2b72e9a81  $@.tmp" | md5sum -c -
 	mv $@.tmp $@
 
 # Illumina - read 2
 data/raw_data/SRR13745244_2.fastq.gz:
 	mkdir -p $(dir $@)
-	curl -fL --retry 5 -C - -o $@.tmp https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/044/SRR13745244/SRR13745244_2.fastq.gz
+	curl -fL --retry 5 -C - -o $@.tmp http://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/044/SRR13745244/SRR13745244_2.fastq.gz
 	echo "abefeee763c99f696302b6aae32e2de0  $@.tmp" | md5sum -c -
 	mv $@.tmp $@
 
 # Nanopore
 data/raw_data/SRR13745250_1.fastq.gz:
 	mkdir -p $(dir $@)
-	curl -fL --retry 5 -C - -o $@.tmp https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/050/SRR13745250/SRR13745250_1.fastq.gz
+	curl -fL --retry 5 -C - -o $@.tmp http://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/050/SRR13745250/SRR13745250_1.fastq.gz
 	echo "1696954a62e8311fc88a07e8236e3fe8  $@.tmp" | md5sum -c -
 	mv $@.tmp $@
 
